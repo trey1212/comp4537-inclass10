@@ -1,20 +1,12 @@
 const express = require('express');
-const mysql = require('mysql2/promise');
+const { Pool } = require('pg');
 const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT) || 3306,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  dateStrings: true,
-  ssl: {
-    rejectUnauthorized: false
-  }
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
@@ -27,8 +19,8 @@ app.get('/api/patients', async (req, res) => {
   }
 
   try {
-    const [rows] = await pool.execute(
-      'SELECT patientid, name, DATE_FORMAT(DoB, "%Y-%m-%d") AS DoB FROM patients WHERE name = ?',
+    const { rows } = await pool.query(
+      'SELECT patientid, name, TO_CHAR(dob, \'YYYY-MM-DD\') AS "DoB" FROM patients WHERE name = $1',
       [name]
     );
 
