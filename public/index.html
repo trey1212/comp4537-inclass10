@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patient Lookup</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 540px;
+      margin: 4rem auto;
+      padding: 0 1rem;
+      color: #1f2937;
+    }
+    form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 0.6rem 0.75rem;
+      font-size: 1rem;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+    }
+    button {
+      padding: 0.6rem 1.25rem;
+      font-size: 1rem;
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #1d4ed8;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.65rem;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th {
+      background-color: #f9fafb;
+    }
+    .status {
+      color: #4b5563;
+    }
+    .error {
+      color: #dc2626;
+    }
+  </style>
+</head>
+<body>
+  <h1>Patient Lookup</h1>
+
+  <form id="searchForm">
+    <input
+      type="text"
+      id="patientName"
+      placeholder="Enter patient name (e.g., Sara Brown)"
+      required
+    />
+    <button type="submit">Submit</button>
+  </form>
+
+  <div id="result"></div>
+
+  <script>
+    const form = document.getElementById('searchForm');
+    const input = document.getElementById('patientName');
+    const resultDiv = document.getElementById('result');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = input.value.trim();
+      resultDiv.innerHTML = '<p class="status">Searching...</p>';
+
+      try {
+        const response = await fetch(`/api/patients?name=${encodeURIComponent(name)}`);
+        const data = await response.json();
+
+        resultDiv.innerHTML = '';
+
+        if (!response.ok) {
+          const msg = document.createElement('p');
+          msg.className = response.status === 404 ? 'status' : 'error';
+          msg.textContent = data.message || data.error || 'Request failed.';
+          resultDiv.appendChild(msg);
+          return;
+        }
+
+        const table = document.createElement('table');
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th>Patient ID</th>
+              <th>Name</th>
+              <th>Date of Birth</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        `;
+
+        const tbody = table.querySelector('tbody');
+        data.forEach((patient) => {
+          const row = document.createElement('tr');
+
+          const idCell = document.createElement('td');
+          idCell.textContent = patient.patientid;
+
+          const nameCell = document.createElement('td');
+          nameCell.textContent = patient.name;
+
+          const dobCell = document.createElement('td');
+          dobCell.textContent = patient.DoB;
+
+          row.append(idCell, nameCell, dobCell);
+          tbody.appendChild(row);
+        });
+
+        resultDiv.appendChild(table);
+      } catch (err) {
+        resultDiv.innerHTML = '<p class="error">Could not connect to the server.</p>';
+      }
+    });
+  </script>
+</body>
+</html>
