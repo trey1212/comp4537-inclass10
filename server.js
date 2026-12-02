@@ -3,15 +3,18 @@ const mysql = require('mysql2/promise');
 const path = require('path');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
-// Update user and password to match your local MySQL credentials
 const pool = mysql.createPool({
-  host: 'localhost',
-  user: 'root',
-  password: 'your_mysql_password',
-  database: 'clinic_db',
-  dateStrings: true
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT) || 3306,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  dateStrings: true,
+  ssl: {
+    rejectUnauthorized: false
+  }
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
@@ -24,7 +27,6 @@ app.get('/api/patients', async (req, res) => {
   }
 
   try {
-    // Parameterized query prevents SQL injection
     const [rows] = await pool.execute(
       'SELECT patientid, name, DATE_FORMAT(DoB, "%Y-%m-%d") AS DoB FROM patients WHERE name = ?',
       [name]
@@ -42,5 +44,5 @@ app.get('/api/patients', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+  console.log(`Server running on port ${PORT}`);
 });
